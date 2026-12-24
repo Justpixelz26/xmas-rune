@@ -60,7 +60,7 @@ export function Ecosystem({ launch }: { launch: Launch }) {
       <h2 id="eco-h">Two separate tokens, joined by one pair</h2>
       <div className="chain">
         <Node id="sol" name="SOL" alt="A dark stone carved with SOL">What you use to buy the original $XMAS.</Node>
-        <Route on={Boolean(original)} off="Opens at launch" text="Trading on Pump.fun" />
+        <Route on={Boolean(original)} off="Opens at launch" text="Trading on Solana" />
         <Node id="xmas" name="Original $XMAS" alt="A red stone carved with an X">The first token, on Solana. It isn&apos;t backed by Bitcoin. It&apos;s meant to be what the Rune token trades against.</Node>
         <Route on={Boolean(rune)} off="Not trading yet" text="Pair verified on-chain" />
         <Node id="rune" name="XMAS Rune" alt="An amber stone carved with an X">A second Solana token with its own address, launched through Etchy. Backed by its Bitcoin Rune only once that&apos;s confirmed.</Node>
@@ -78,11 +78,11 @@ export function Rewards({ launch }: { launch: Launch }) {
       <div>
         <h2 id="rew-h">What Rune token holders would earn</h2>
         <p className={`reward-state ${read ? "on" : ""}`}>
-          {read === null ? "This is the plan. Nothing is being paid." : read ? `Holder rewards are switched on for this token${rune!.feeBps ? `, funded by a ${rune!.feeBps / 100}% fee on trades` : ""}. We read this from Pump.fun's on-chain settings.` : "Holder rewards are not switched on for this token."}
+          {read === null ? "This is the plan. Nothing is being paid." : read ? `Holder rewards are switched on for this token${rune!.feeBps ? `, funded by a ${rune!.feeBps / 100}% fee on trades` : ""}. We read this from the token's on-chain settings.` : "Holder rewards are not switched on for this token."}
         </p>
       </div>
       <dl>
-        <div><dt>Holding on Solana</dt><dd>Paid in the original $XMAS<p>Pump.fun pays holder rewards in the token a coin is paired with. That&apos;s the original $XMAS, if the pairing is accepted{launch.pair.pump && launch.pair.etchy ? ", and it has been" : ""}.</p></dd></div>
+        <div><dt>Holding on Solana</dt><dd>Paid in the original $XMAS<p>Holder rewards are paid in the token a coin is paired with. That&apos;s the original $XMAS, if the pairing is accepted{launch.pair.pump && launch.pair.etchy ? ", and it has been" : ""}.</p></dd></div>
         <div><dt>Holding on Bitcoin</dt><dd>Paid in BTC<p>Etchy pays holders on the Bitcoin side in BTC. This needs the Rune confirmed and the bridge open first.</p></dd></div>
       </dl>
     </section>

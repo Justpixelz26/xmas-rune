@@ -20,7 +20,7 @@ export const NO_LAUNCH: Launch = { stage: "awaiting_unlock", halted: null, reach
 export const STAGE_COPY: Record<Stage, { title: string; short: string; body: string }> = {
   awaiting_unlock: { title: "Awaiting Bitcoin unlock", short: "Awaiting unlock", body: "Bitcoin reaches block 981,707 and the name XMAS can be etched for the first time." },
   verifying_name: { title: "Verifying Rune availability", short: "Checking the name", body: "Every block from the unlock on is read for an XMAS etching. The name belongs to whoever etches it first." },
-  validating_pair: { title: "Validating the original $XMAS pairing", short: "Checking the pair", body: "Pump.fun and Etchy both have to accept the original $XMAS as the trading pair. No other pair will be used." },
+  validating_pair: { title: "Validating the original $XMAS pairing", short: "Checking the pair", body: "The original $XMAS has to be accepted as the trading pair. No other pair will be used." },
   reserving: { title: "Reserving XMAS", short: "Reserving", body: "The team reserves the name through Etchy." },
   awaiting_reservation: { title: "Awaiting reservation confirmation", short: "Reservation pending", body: "The payment is on-chain. The name isn't ours until the reservation is confirmed." },
   ready: { title: "Ready to launch", short: "Ready to launch", body: "The reservation and the pair are both confirmed." },

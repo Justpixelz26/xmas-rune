@@ -14,7 +14,7 @@ import type { StoneScene } from "./stoneScene";
 const T = config.bitcoin.targetBlock;
 const CONCEPTS = [
   { id: "native", title: "Bitcoin Native", body: "Targeting the four-letter XMAS Rune name on Bitcoin.", alt: "Three snow-topped stone blocks in a chain, the middle one carved with a Bitcoin sign" },
-  { id: "etchy", title: "Powered by Etchy", body: "Bringing Bitcoin Runes to Solana through Etchy and Pump.fun.", alt: "An amber stone and a red stone joined by a stone bridge" },
+  { id: "etchy", title: "Powered by Etchy", body: "Bringing Bitcoin Runes to Solana through Etchy.", alt: "An amber stone and a red stone joined by a stone bridge" },
   { id: "rewards", title: "BTC Holder Rewards", body: "Creator fees allocated toward rewarding holders in Bitcoin.", note: "This is the plan for the Rune token. Holders on Bitcoin would be paid in BTC, and holders on Solana in the original $XMAS.", alt: "A red stone chest carved with an X, filled with gold coins" },
 ];
 
@@ -263,7 +263,7 @@ export default function Experience({ initial }: { initial: Status }) {
         <Rewards launch={launch} />
       </main>
       <footer>
-        <p>The original $XMAS is planned for Pump.fun, and the XMAS Rune token for Etchy. This site only shows public data. It never asks for a wallet, a signature or a payment.</p>
+        <p>The original $XMAS launches on Solana, and the XMAS Rune token is planned for Etchy. This site only shows public data. It never asks for a wallet, a signature or a payment.</p>
         <p>Block data from <a href="https://mempool.space" target="_blank" rel="noopener noreferrer">mempool.space</a></p>
       </footer>
     </div>

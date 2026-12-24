@@ -72,7 +72,7 @@
   .slot { grid-row: 2; grid-column: 2; display: grid; place-items: center; min-height: 0; cursor: grab; touch-action: pan-y; user-select: none; }
   .slot:active { cursor: grabbing; }
   .slot img { height: 100%; width: 100%; object-fit: contain; min-height: 0; }
-  .is-3d .slot img { opacity: 0; }
+  .is-3d .slot img { opacity: 0; transition: opacity .2s .45s; }
   .hud { grid-row: 3; grid-column: 1 / -1; justify-self: center; width: min(100%, 980px); text-align: center; }
   .clock { display: grid; justify-items: center; align-items: center; margin-top: 10px; }
   .clock > * { grid-area: 1 / 1; }

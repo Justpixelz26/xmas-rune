@@ -8,7 +8,7 @@ export const project = {
   name: "XMAS",
   ticker: "$XMAS",
   runeName: "XMAS",
-  siteUrl: "https://xmas-rune.vercel.app",
+  siteUrl: "https://xmasrune.com",
 
   bitcoin: {
     /** First block in which the Runes protocol accepts the name XMAS. */
@@ -31,9 +31,9 @@ export const project = {
   },
 
   rune: {
-    /** Bitcoin Rune ID in BLOCK:TX form. Optional: once the contract address is set, the server reads it from Etchy. */
+    /** Bitcoin Rune ID in BLOCK:TX form. */
     id: "",
-    /** Set to true to vouch for the ID above by hand if the Etchy check can't run. */
+    /** Set to true once the ID above is confirmed on Bitcoin. */
     confirmed: false,
   },
 

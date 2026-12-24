@@ -14,11 +14,13 @@ export interface Status {
   stale: boolean;
   /** True when the configured contract address exists on Solana. */
   mintVerified: boolean;
-  /** Rune ID etched under our target name by anyone, if one is visible. */
-  etchedRuneId: string | null;
+  /** Our Rune's ID, read from Etchy by our own contract address once Bitcoin has confirmed it. */
+  runeId: string | null;
+  /** True when Etchy reports the name as taken by anyone. Shown as a fact, never as proof it is ours. */
+  nameTaken: boolean;
 }
 
-export const EMPTY: Status = { height: null, blockTime: null, verifiedAt: null, stale: false, mintVerified: false, etchedRuneId: null };
+export const EMPTY: Status = { height: null, blockTime: null, verifiedAt: null, stale: false, mintVerified: false, runeId: null, nameTaken: false };
 
 export const STAGE_COPY: Record<Stage, { title: string; short: string; body: string }> = {
   awaiting_unlock: { title: "Awaiting unlock", short: "Awaiting unlock", body: "Bitcoin reaches block 981,707 and the name XMAS can be etched for the first time." },
@@ -31,7 +33,7 @@ export const STAGE_COPY: Record<Stage, { title: string; short: string; body: str
 export function deriveStage(s: Status): Stage {
   const { launch, rune, reservation, bitcoin } = config;
   const launched = Boolean(launch.contractAddress) && (s.mintVerified || launch.confirmed);
-  const runeLive = Boolean(rune.id) && (s.etchedRuneId === rune.id || rune.confirmed);
+  const runeLive = Boolean(s.runeId) || (Boolean(rune.id) && rune.confirmed);
   if (launched && runeLive) return "live";
   if (launched) return "launched";
   if (s.height === null || s.height < bitcoin.targetBlock) return "awaiting_unlock";

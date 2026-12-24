@@ -173,7 +173,8 @@ export default function Experience({ initial }: { initial: Status }) {
 
   const pct = progress(status.height);
   const statusText = unlocked ? STAGE_COPY[stage].short : left?.zero ? "Awaiting Bitcoin block" : status.height === null ? (status.stale ? "Bitcoin data unavailable" : "Reading Bitcoin") : "Awaiting unlock";
-  const foreign = status.etchedRuneId && status.etchedRuneId !== config.rune.id;
+  const runeId = status.runeId ?? config.rune.id;
+  const foreign = status.nameTaken && !config.reservation.confirmed;
 
   return (
     <div ref={root} className={`xmas ${ready ? "is-3d" : ""} ${unlocked ? "is-unlocked" : ""} ${traded ? "is-traded" : ""}`} data-place="1">
@@ -256,10 +257,10 @@ export default function Experience({ initial }: { initial: Status }) {
                 </li>
               ))}
             </ol>
-            {foreign && at < 4 && <p className="foreign">A Rune named XMAS is on Bitcoin with the ID {status.etchedRuneId}. It isn&apos;t confirmed as this project&apos;s Rune.</p>}
+            {foreign && at < 3 && <p className="foreign">The name XMAS is now taken or being reserved. It isn&apos;t confirmed as this project&apos;s.</p>}
             <div className="official">
               {traded && config.launch.contractAddress
-                ? <><Contract />{config.rune.id && stage === "live" && <p>Bitcoin Rune ID <strong>{config.rune.id}</strong></p>}<Links /></>
+                ? <><Contract />{runeId && stage === "live" && <p>Bitcoin Rune ID <strong>{runeId}</strong></p>}<Links /></>
                 : <><h3>No contract address yet</h3><p>$XMAS hasn&apos;t launched. The full address and trading links will appear here once the launch is verified. Any address you see before then is not ours.</p><Links primary={false} /></>}
             </div>
           </div>

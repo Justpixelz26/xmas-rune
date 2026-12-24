@@ -8,7 +8,7 @@ export const project = {
   name: "XMAS",
   ticker: "$XMAS",
   runeName: "XMAS",
-  siteUrl: "https://xmas-rune.vercel.app",
+  siteUrl: "https://xmasrune.com",
 
   bitcoin: {
     /** First block in which the Runes protocol accepts the name XMAS. */

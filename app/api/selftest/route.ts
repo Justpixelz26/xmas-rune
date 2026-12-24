@@ -1,9 +1,10 @@
-import { lookUpRune } from "@/lib/status";
 export const dynamic = "force-dynamic";
+export const maxDuration = 40;
 export async function GET() {
   const out: Record<string, unknown> = {};
-  for (const n of ["ETCHYFUN", "XMAS"]) out[n] = await lookUpRune(n).catch((e) => "ERR " + (e as Error).message);
-  const r = await fetch("https://api.mainnet-beta.solana.com", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getAccountInfo", params: ["GM8EysYT8NRSsoULdeYShbRsUdhoUoiB9EN4eW3YETCH", { encoding: "jsonParsed" }] }) });
-  out.solana = r.status; out.type = (await r.json())?.result?.value?.data?.parsed?.type;
+  const w = "GM8EysYT8NRSsoULdeYShbRsUdhoUoiB9EN4eW3YETCH";
+  for (const u of [`/api/launch/rune-name?name=XMAS&wallet=${w}`, `/api/launch/rune-name?name=ETCHYFUN&wallet=${w}`, `/api/launch/rune-name?name=XMAS`, `/api/coins/${w}`]) {
+    try { const r = await fetch("https://etchyfun.com" + u, { signal: AbortSignal.timeout(8000) }); out[u] = [r.status, (await r.text()).slice(0, 1500)]; } catch (e) { out[u] = String(e); }
+  }
   return Response.json(out);
 }

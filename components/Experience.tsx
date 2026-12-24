@@ -238,7 +238,7 @@ export default function Experience({ initial }: { initial: Status }) {
           <h2 id="about-h">Three things are carved into XMAS</h2>
           {CONCEPTS.map((c) => (
             <article className="concept" key={c.id}>
-              <div className="concept-art"><img src={`/art/${c.id}.webp`} alt={c.alt} width={1100} height={860} loading="lazy" /></div>
+              <div className="concept-art"><img src={`/art/${c.id}.webp`} alt={c.alt} width={1100} height={860} fetchPriority="low" decoding="async" /></div>
               <div className="concept-copy"><h3>{c.title}</h3><p>{c.body}</p>{c.note && <p className="note">{c.note}</p>}</div>
             </article>
           ))}

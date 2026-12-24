@@ -1,4 +1,3 @@
-import { config } from "@/config/project";
 import { EMPTY, type Status } from "./launch";
 
 /** Read-only lookups. No keys, no wallets, no transactions. */
@@ -22,18 +21,6 @@ async function readBlockTime(base: string, height: number) {
   const block = (await (await get(`${base}/block/${hash}`)).json()) as { timestamp: number };
   return block.timestamp * 1000;
 }
-async function verifyMint(): Promise<boolean> {
-  const mint = config.launch.contractAddress;
-  if (!mint) return false;
-  if (last.mintVerified) return true;
-  const r = await get("https://api.mainnet-beta.solana.com", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getAccountInfo", params: [mint, { encoding: "jsonParsed" }] }),
-  });
-  const j = (await r.json()) as { result?: { value?: { data?: { parsed?: { type?: string } } } | null } };
-  return j.result?.value?.data?.parsed?.type === "mint";
-}
 export async function getStatus(): Promise<Status> {
   let height: number | null = null, blockTime: number | null = null;
   for (const url of [HEIGHT_URL, HEIGHT_BACKUP]) {
@@ -47,11 +34,8 @@ export async function getStatus(): Promise<Status> {
     } catch (e) { console.warn("[status]", (e as Error).message); }
   }
   const ok = height !== null;
-  const mintVerified = await verifyMint().catch(() => last.mintVerified);
-  // No verified public source for Rune names yet, so the Rune stage moves only through config/project.ts.
-  const runeId = null, nameTaken = false;
   last = ok
-    ? { height, blockTime, verifiedAt: Date.now(), stale: false, mintVerified, runeId, nameTaken }
-    : { ...last, stale: true, mintVerified, runeId, nameTaken };
+    ? { height, blockTime, verifiedAt: Date.now(), stale: false }
+    : { ...last, stale: true };
   return last;
 }

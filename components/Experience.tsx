@@ -3,10 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { config } from "@/config/project";
-import { deriveStage, fmt, progress, STAGE_COPY, STAGES, type Stage, type Status } from "@/lib/launch";
-import { useStatus } from "@/lib/useStatus";
+import { currentStage, estimateUnlock, fmt, progress, STAGE_COPY, STAGES, type Status } from "@/lib/launch";
+import { useLaunch, useStatus } from "@/lib/useStatus";
 import { Countdown, compact, minutesPerBlock, useCountdown } from "./Countdown";
-import { Contract, Links } from "./Contract";
+import { Contract, Out } from "./Contract";
+import { Ecosystem, Rewards, Steps, Tokens } from "./Launchpad";
 import StringLights from "./StringLights";
 import type { StoneScene } from "./stoneScene";
 
@@ -14,7 +15,7 @@ const T = config.bitcoin.targetBlock;
 const CONCEPTS = [
   { id: "native", title: "Bitcoin Native", body: "Targeting the four-letter XMAS Rune name on Bitcoin.", alt: "Three snow-topped stone blocks in a chain, the middle one carved with a Bitcoin sign" },
   { id: "etchy", title: "Powered by Etchy", body: "Bringing Bitcoin Runes to Solana through Etchy and Pump.fun.", alt: "An amber stone and a red stone joined by a stone bridge" },
-  { id: "rewards", title: "BTC Holder Rewards", body: "Creator fees allocated toward rewarding holders in Bitcoin.", note: "This is the planned allocation. It runs through Etchy and starts only after launch.", alt: "A red stone chest carved with an X, filled with gold coins" },
+  { id: "rewards", title: "BTC Holder Rewards", body: "Creator fees allocated toward rewarding holders in Bitcoin.", note: "This is the plan for the Rune token. Holders on Bitcoin would be paid in BTC, and holders on Solana in the original $XMAS.", alt: "A red stone chest carved with an X, filled with gold coins" },
 ];
 
 function ago(ms: number) {
@@ -25,11 +26,11 @@ function ago(ms: number) {
 export default function Experience({ initial }: { initial: Status }) {
   const { status, preview } = useStatus(initial);
   const left = useCountdown(status);
-  const real = deriveStage(status);
-  const stage: Stage = preview && (STAGES as readonly string[]).includes(preview) ? (preview as Stage) : real;
+  const launch = useLaunch(preview);
+  const stage = currentStage(status, launch);
   const at = STAGES.indexOf(stage);
   const unlocked = at > 0;
-  const traded = at >= 3;
+  const { original, rune } = launch;
   const remaining = status.height === null ? null : Math.max(0, T - status.height);
 
   const root = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), slot = useRef<HTMLDivElement>(null), slot2 = useRef<HTMLDivElement>(null);
@@ -115,6 +116,10 @@ export default function Experience({ initial }: { initial: Status }) {
         .fromTo(s.v, { snowBack: 0 }, { snowBack: 1, duration: .3 }, .6);
       gsap.fromTo(s.v, { yaw: .42 }, { yaw: -.28, ease: "none", scrollTrigger: { trigger: ".path", start: "top 90%", end: "bottom bottom", scrub: .7 } });
     });
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      gsap.utils.toArray<HTMLElement>(".node").forEach((n, i) => gsap.fromTo(n.querySelector("img"), { y: 60 + i * 26, rotate: i % 2 ? 7 : -7 }, { y: 0, rotate: 0, ease: "power2.out", scrollTrigger: { trigger: n, start: "top 100%", end: "top 48%", scrub: .6 } }));
+      gsap.utils.toArray<SVGPathElement>(".route path").forEach((r) => gsap.fromTo(r, { strokeDashoffset: 120 }, { strokeDashoffset: 0, ease: "none", scrollTrigger: { trigger: r, start: "top 88%", end: "top 45%", scrub: .6 } }));
+    });
     mm.add("(prefers-reduced-motion: reduce)", () => {
       ScrollTrigger.create({ trigger: ".about", start: "top 60%", endTrigger: ".path", end: "top 60%", onToggle: (t) => gsap.set(".inside", { autoAlpha: t.isActive ? 1 : 0 }) });
       ScrollTrigger.create({ trigger: ".path", start: "top 60%", end: () => ScrollTrigger.maxScroll(window) + 10, onToggle: (t) => { s.second = t.isActive; el.dataset.place = t.isActive ? "2" : "1"; place(); } });
@@ -148,7 +153,7 @@ export default function Experience({ initial }: { initial: Status }) {
   useEffect(() => {
     if (!unlocked) { settled.current = status.height !== null; return; }
     if (phase !== "before") return;
-    const s = scene.current, live = settled.current && preview !== stage;
+    const s = scene.current, live = settled.current && (preview === null || preview === "unlock");
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!live || !s || calm || scrollY > innerHeight * .4) { setPhase("after"); if (s) gsap.set(s.v, { glow: 1 }); return; }
     setPhase("playing");
@@ -172,12 +177,12 @@ export default function Experience({ initial }: { initial: Status }) {
   useEffect(() => { if (ready && phase === "after" && scene.current) scene.current.v.glow = 1; }, [ready, phase]);
 
   const pct = progress(status.height);
-  const statusText = unlocked ? STAGE_COPY[stage].short : left?.zero ? "Awaiting Bitcoin block" : status.height === null ? (status.stale ? "Bitcoin data unavailable" : "Reading Bitcoin") : "Awaiting unlock";
-  const runeId = status.runeId ?? config.rune.id;
-  const foreign = status.nameTaken && !config.reservation.confirmed;
+  const end = estimateUnlock(status), minute = left ? Math.round((end ?? 0) / 300_000) * 300_000 : 0;
+  const when = left && end ? new Date(minute).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : null;
+  const statusText = launch.halted ? "Launch stopped" : unlocked ? STAGE_COPY[stage].short : left?.zero ? "Awaiting Bitcoin block" : status.height === null ? (status.stale ? "Bitcoin data unavailable" : "Reading Bitcoin") : "Awaiting unlock";
 
   return (
-    <div ref={root} className={`xmas ${ready ? "is-3d" : ""} ${unlocked ? "is-unlocked" : ""} ${traded ? "is-traded" : ""}`} data-place="1">
+    <div ref={root} className={`xmas ${ready ? "is-3d" : ""} ${unlocked ? "is-unlocked" : ""} ${original ? "has-original" : ""}`} data-place="1">
       <a className="skip" href="#about">Skip to what XMAS is</a>
       <div className="night" aria-hidden="true"><div className="night-img" /></div>
       <canvas ref={canvas} className="gl" aria-hidden="true" />
@@ -189,9 +194,8 @@ export default function Experience({ initial }: { initial: Status }) {
           {unlocked ? STAGE_COPY[stage].short : left && !left.zero ? <>About {compact(left)}<span> to block {fmt(T)}</span></> : statusText}
         </p>
         <nav aria-label="Main">
-          {traded && config.launch.pumpFunUrl
-            ? <a className="btn btn-small" href={config.launch.pumpFunUrl} target="_blank" rel="noopener noreferrer">Trade</a>
-            : <a className="navlink" href="#path">Launch status</a>}
+          <a className="navlink" href="#path">Launchpad</a>
+          {original && <a className="btn btn-small" href={original.url} target="_blank" rel="noopener noreferrer">Buy $XMAS</a>}
           {config.social.xUrl && <a className="navlink" href={config.social.xUrl} target="_blank" rel="noopener noreferrer" aria-label="XMAS on X"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M18.900 1.200h3.680l-8.040 9.190L24 22.850h-7.410l-5.800-7.580-6.640 7.580H.470l8.600-9.830L0 1.150h7.590l5.240 6.930zM17.610 20.640h2.040L6.490 3.240H4.300z" /></svg></a>}
         </nav>
       </header>
@@ -211,13 +215,13 @@ export default function Experience({ initial }: { initial: Status }) {
                 {phase !== "after" && !(status.stale && status.height === null) && <Countdown left={left} />}
                 {unlocked && (
                   <div className="unlocked" role="status">
-                    <p className="unlocked-title">{stage === "live" ? "XMAS Rune is live" : traded ? "$XMAS is trading" : stage === "reserved" ? "XMAS Rune reserved" : "XMAS Rune Unlocked"}</p>
-                    <p className="unlocked-note">{stage === "awaiting_reservation" ? "The name can now be etched. That doesn't mean it's ours yet." : STAGE_COPY[stage].body}</p>
+                    <p className="unlocked-title">{at >= 8 ? "XMAS Rune confirmed" : at === 7 ? "XMAS Rune is trading" : "XMAS Rune Unlocked"}</p>
+                    <p className="unlocked-note">{launch.halted ?? (at === 1 ? "The name can now be etched. That doesn't mean it's ours yet." : STAGE_COPY[stage].body)}</p>
                   </div>
                 )}
               </div>
-              {!unlocked && !(status.stale && status.height === null) && <p className="estimate">{left?.zero ? <strong>Awaiting Bitcoin block.</strong> : <>Estimated time, at {minutesPerBlock} minutes per block. Each new block corrects it.</>}</p>}
-              {traded && config.launch.contractAddress && <div className="hero-trade"><Contract /><Links /></div>}
+              {!unlocked && !(status.stale && status.height === null) && <p className="estimate">{left?.zero ? <strong>Awaiting Bitcoin block.</strong> : <>Estimated for {when ?? "the unlock"}, at {minutesPerBlock} minutes per block. Each new block corrects it.</>}</p>}
+              
               <div className="ledger">
                 <div className="track" role="progressbar" aria-label="Progress to the target block" aria-valuemin={config.bitcoin.fourLetterStartBlock} aria-valuemax={T} aria-valuenow={status.height ?? config.bitcoin.fourLetterStartBlock}>
                   <i style={{ transform: `scaleX(${pct})` }} /><b style={{ left: `${pct * 100}%` }} />
@@ -226,8 +230,9 @@ export default function Experience({ initial }: { initial: Status }) {
                   <div><dt>Current Bitcoin block</dt><dd>{status.height === null ? <span className="wait">{status.stale ? "Unavailable" : "Reading"}</span> : fmt(status.height)}</dd></div>
                   <div><dt>Target block</dt><dd>{fmt(T)}</dd></div>
                   <div><dt>Blocks remaining</dt><dd>{remaining === null ? <span className="wait">{status.stale ? "Unavailable" : "Reading"}</span> : fmt(remaining)}</dd></div>
-                  <div className="cell-status"><dt>Unlock status</dt><dd aria-live="polite">{statusText}</dd></div>
+                  <div className="cell-status"><dt>Reservation status</dt><dd aria-live="polite">{statusText}</dd></div>
                 </dl>
+                {original && <div className="hero-trade"><Contract mint={original.mint} label="Original $XMAS contract address" /><Out href={original.url}>Buy $XMAS</Out>{rune && <a className="btn btn-quiet" href="#tokens">See the Rune token</a>}</div>}
                 {status.stale && <p className="stale" role="status">{status.height === null ? "Bitcoin data can't be reached right now. Trying again every 20 seconds." : `Live data paused. Showing the last verified block${status.verifiedAt ? `, checked ${ago(status.verifiedAt)}` : ""}.`}</p>}
               </div>
             </div>
@@ -249,25 +254,16 @@ export default function Experience({ initial }: { initial: Status }) {
           <div className="path-stone"><div ref={slot2} className="slot slot-2"><img src="/art/stone.webp" width={684} height={974} alt="" loading="lazy" draggable={false} /></div></div>
           <div className="path-copy">
             <h2 id="path-h">From open name to live Rune</h2>
-            <ol>
-              {STAGES.map((k, i) => (
-                <li key={k} className={i < at ? "past" : i === at ? "now" : "next"} aria-current={i === at ? "step" : undefined}>
-                  <svg viewBox="0 0 28 34" aria-hidden="true"><path className="f1" d="M6 3 19 1 14 15 3 17z" /><path className="f2" d="M19 1 25 12 14 15z" /><path className="f3" d="M25 12 26 25 14 15z" /><path className="f4" d="M3 17 14 15 15 33 5 29z" /><path className="f5" d="M14 15 26 25 15 33z" /></svg>
-                  <div><h3>{STAGE_COPY[k].title}{i === at && <em>Now</em>}</h3><p>{STAGE_COPY[k].body}</p></div>
-                </li>
-              ))}
-            </ol>
-            {foreign && at < 3 && <p className="foreign">The name XMAS is now taken or being reserved. It isn&apos;t confirmed as this project&apos;s.</p>}
-            <div className="official">
-              {traded && config.launch.contractAddress
-                ? <><Contract />{runeId && stage === "live" && <p>Bitcoin Rune ID <strong>{runeId}</strong></p>}<Links /></>
-                : <><h3>No contract address yet</h3><p>$XMAS hasn&apos;t launched. The full address and trading links will appear here once the launch is verified. Any address you see before then is not ours.</p><Links primary={false} /></>}
-            </div>
+            {launch.halted && <p className="foreign" role="status">{launch.halted}</p>}
+            <Steps stage={stage} launch={launch} />
+            <div id="tokens"><Tokens launch={launch} /></div>
           </div>
         </section>
+        <Ecosystem launch={launch} />
+        <Rewards launch={launch} />
       </main>
       <footer>
-        <p>XMAS plans to launch through Etchy on Pump.fun. This site only reads public data. It never asks for a wallet, a signature or a payment.</p>
+        <p>The original $XMAS is planned for Pump.fun, and the XMAS Rune token for Etchy. This site only shows public data. It never asks for a wallet, a signature or a payment.</p>
         <p>Block data from <a href="https://mempool.space" target="_blank" rel="noopener noreferrer">mempool.space</a></p>
       </footer>
     </div>

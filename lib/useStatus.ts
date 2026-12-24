@@ -71,11 +71,12 @@ export function useLaunch(preview: Preview): Launch {
   useEffect(() => {
     const p = new URLSearchParams(location.search).get("preview");
     if (p) { if ((STAGES as readonly string[]).includes(p)) setLaunch({ ...NO_LAUNCH, stage: p as Stage }); return; }
-    let dead = false, timer: ReturnType<typeof setTimeout>;
+    let dead = false, waiting = true, timer: ReturnType<typeof setTimeout>;
     const check = async () => {
       clearTimeout(timer);
-      try { const r = await fetch("/api/launch", { signal: AbortSignal.timeout(15_000) }); if (r.ok && !dead) setLaunch(await r.json()); } catch {}
-      if (!dead) timer = setTimeout(check, POLL);
+      try { const r = await fetch("/api/launch", { signal: AbortSignal.timeout(15_000) }); if (r.ok && !dead) { const l = (await r.json()) as Launch; waiting = !l.original; setLaunch(l); } } catch {}
+      // Ask more often until the contract address is up, so open pages show it within seconds.
+      if (!dead) timer = setTimeout(check, waiting && !document.hidden ? 6000 : POLL);
     };
     const wake = () => { if (!document.hidden) check(); };
     check(); document.addEventListener("visibilitychange", wake);

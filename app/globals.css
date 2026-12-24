@@ -179,11 +179,12 @@
   .rewards dd { font-family: var(--font-rune); font-size: clamp(1.7rem, 2.6vw, 2.3rem); line-height: 1.1; margin-top: 6px; }
   .rewards dd p { font-family: var(--font-body); font-size: 1.0625rem; line-height: 1.5; margin-top: 12px; max-width: 48ch; color: #E3D2BC; }
 
-  /* Contract row in the hero */
-  .ledger .hero-trade { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 18px; margin-top: 14px; text-align: left; }
-  .ledger .contract-label { font-size: .95rem; color: #E3D2BC; }
-  .ledger .contract { flex: 1; }
-  .ledger .btn { min-height: 44px; }
+  /* Contract address, directly below the stone */
+  .hud .hero-trade { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; margin-bottom: clamp(6px, 1.6svh, 16px); position: relative; z-index: 2; }
+  .hud .hero-trade .contract { display: flex; flex-wrap: nowrap; flex: none; align-items: center; gap: 14px; width: auto; }
+  .hud .hero-trade code { font-size: 1.05rem; }
+  .hud .contract-label { font-size: .98rem; color: #E3D2BC; width: auto; flex: none; }
+  .hud .hero-trade .btn { min-height: 44px; }
 
   footer { position: relative; z-index: 10; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 40px; padding: 28px clamp(20px, 4vw, 64px) calc(28px + env(safe-area-inset-bottom)); background: var(--color-night); color: var(--color-ash); font-size: .98rem; }
   footer p { max-width: 70ch; }
@@ -216,12 +217,12 @@
     .ledger dt { font-size: .92rem; line-height: 1.25; }
     .ledger dd { font-size: 1.28rem; }
     .has-original .estimate { display: none; }
-    .ledger .hero-trade { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin-top: 10px; }
-    .hero-trade .contract { display: contents; }
+    .hud .hero-trade { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin-bottom: 8px; }
+    .hud .hero-trade .contract { display: contents; }
     .hero-trade .contract-label { display: none; }
-    .hero-trade code { grid-column: 1 / -1; font-size: clamp(.7rem, 3.35vw, .95rem); text-align: center; letter-spacing: -.01em; overflow-wrap: normal; }
+    .hud .hero-trade code { grid-column: 1 / -1; font-size: clamp(.7rem, 3.35vw, .95rem); text-align: center; letter-spacing: -.01em; overflow-wrap: normal; }
     .hero-trade a.btn-quiet { display: none; }
-    .ledger .btn { padding-inline: 8px; }
+    .hud .btn { padding-inline: 8px; }
     .chain { grid-template-columns: 1fr; margin-top: 5svh; }
     .node { display: grid; grid-template-columns: 104px 1fr; column-gap: 20px; align-items: center; align-content: center; }
     .node img { grid-row: 1 / 3; width: 104px; }

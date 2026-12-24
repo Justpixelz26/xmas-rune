@@ -16,6 +16,10 @@ It can't reserve, launch or spend. It holds no wallet key. You sign in your own 
 
 The only Etchy addresses used are `etchy.fun` and `api.etchy.fun`.
 
+## Post the contract address
+
+Paste the $XMAS address, or its pump.fun link, to the Telegram bot. It checks the coin on Pump.fun, then the address appears below the stone within seconds. `/remove` takes it down. The wallet that created the coin becomes the launch wallet if none is set.
+
 ## Launch stops
 
 The launch halts and alerts you when someone else etches the name, the pair is refused, a spending limit is passed, a transaction fails or wasn't signed by the launch wallet, or the new token has the wrong pair. Emergency stop halts it by hand.

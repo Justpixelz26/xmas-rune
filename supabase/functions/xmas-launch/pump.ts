@@ -20,7 +20,7 @@ export function unbase58(s: string): Uint8Array {
 }
 export const isAddress = (s: string) => { try { return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s) && unbase58(s).length === 32; } catch { return false; } };
 
-export interface Curve { complete: boolean; mayhem: boolean; quoteMint: string; holderReward: boolean; creatorFeeBps: number; depth: number }
+export interface Curve { complete: boolean; mayhem: boolean; quoteMint: string; holderReward: boolean; creatorFeeBps: number; depth: number; creator: string }
 export function decodeCurve(d: Uint8Array): Curve {
   const disc = [23, 183, 248, 55, 96, 216, 172, 96];
   if (d.length < 49 || !disc.every((x, i) => d[i] === x)) throw new Error("Not a Pump.fun bonding curve");
@@ -28,7 +28,7 @@ export function decodeCurve(d: Uint8Array): Curve {
   // 8 disc, 5 x u64, bool, creator, bool, bool, quote, u64, bool, bool, 2 x u64, u8 depth. Older accounts are shorter.
   const q = at(83, 32) ? base58(d.subarray(83, 115)) : ZERO;
   return {
-    complete: d[48] === 1, mayhem: at(81, 1) && d[81] === 1, quoteMint: q === ZERO ? WSOL : q,
+    creator: at(49, 32) ? base58(d.subarray(49, 81)) : ZERO, complete: d[48] === 1, mayhem: at(81, 1) && d[81] === 1, quoteMint: q === ZERO ? WSOL : q,
     creatorFeeBps: at(115, 8) ? Number(v.getBigUint64(115, true)) : 0, holderReward: at(124, 1) && d[124] === 1, depth: at(141, 1) ? d[141] : 0,
   };
 }

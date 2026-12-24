@@ -175,14 +175,40 @@ async function webhook(req: Request) {
   const m = (await req.json())?.message, text = String(m?.text ?? ""), chat = String(m?.chat?.id ?? "");
   if (m?.chat?.type !== "private") return json({});
   if (text.startsWith("/start ")) {
-    if (await use("pair", text.slice(7).trim())) { await setSecret("chat", chat); await event("telegram", "Your phone is connected for alerts"); await tg("sendMessage", { chat_id: chat, text: "🎄 Connected. You'll get XMAS launch alerts here.\n\nSend /admin any time for a sign-in link, or /status for the latest." }); }
+    if (await use("pair", text.slice(7).trim())) { await setSecret("chat", chat); await event("telegram", "Your phone is connected for alerts"); await tg("sendMessage", { chat_id: chat, text: "🎄 Connected. You'll get XMAS launch alerts here.\n\nSend /admin any time for a sign-in link, /status for the latest, or paste the $XMAS contract address to put it on the site." }); }
     else await tg("sendMessage", { chat_id: chat, text: "That connection link is no longer valid." });
     return json({});
   }
   if (chat !== (await secret("chat"))) return json({});
   if (text === "/admin") await sendLogin();
   else if (text === "/status") { const s = (await sql`select * from xmas.state`)[0] as Row, c = (await sql`select * from xmas.config`)[0] as Row; await tg("sendMessage", { chat_id: chat, text: `Bitcoin block ${s.facts.height}\n${Math.max(0, c.target_block - s.facts.height)} to go\nStage: ${s.stage.replace(/_/g, " ")}${s.halt ? `\n🛑 ${s.reason}` : ""}\n${c.armed ? "Armed" : "Not armed"}` }); }
+  else if (text === "/remove") {
+    await sql`update xmas.config set original_mint = null, etchy_pair = null, etchy_pair_note = null, armed = false, updated_at = now()`; await event("config", "Contract address removed by Telegram");
+    await tg("sendMessage", { chat_id: chat, text: "Removed. The address leaves the site within seconds. Send the right one whenever you're ready." });
+  } else {
+    // An address on its own, or a pump.fun link that ends in one.
+    const mint = text.trim().match(/^(?:https:\/\/(?:www\.)?pump\.fun\/(?:coin\/)?)?([1-9A-HJ-NP-Za-km-z]{32,44})(?:[/?#]\S*)?$/)?.[1];
+    if (mint && isAddress(mint)) await publish(chat, mint);
+  }
   return json({});
+}
+/** Puts the original $XMAS address on the site, but only once Pump.fun's own account for it can be read. */
+async function publish(chat: string, mint: string) {
+  const say = (t: string) => tg("sendMessage", { chat_id: chat, text: t, link_preview_options: { is_disabled: true } });
+  const c = (await sql`select * from xmas.config`)[0] as Row;
+  if (c.original_mint === mint) { await say(`That address is already on ${SITE}`); return; }
+  if (c.original_mint) { await say(`The site already shows a different address:\n${c.original_mint}\n\nSend /remove first if that one is wrong.`); return; }
+  if (mint === c.rune_mint) { await say("That's the Rune token's address, not the original $XMAS."); return; }
+  let p: Awaited<ReturnType<typeof pairStatus>> | null = null;
+  for (let i = 0; i < 9; i++) { try { p = await pairStatus(mint); } catch (e) { await log("contract address", e); } if (p?.curve) break; await new Promise((r) => setTimeout(r, 2000)); }
+  if (!p?.curve) { await say("I can't find that coin on Pump.fun yet, so it isn't on the site. If you just launched, send it again in a few seconds."); return; }
+  // The launch wallet is the wallet that created the original coin.
+  const done = await sql`update xmas.config set original_mint = ${mint}, wallet = coalesce(wallet, ${p.curve.creator}), etchy_pair = null, etchy_pair_note = null, armed = false, updated_at = now() where original_mint is null returning wallet`;
+  if (!done.length) return;
+  const pair = { mint, ...p };
+  // A check already running may write its older answer over this one, so put it back until it sticks.
+  for (let i = 0; i < 3; i++) { await sql`update xmas.state set facts = facts || ${sql.json({ pair } as never)} where id = 1`; if (i === 0) await say(`✅ Live on ${SITE}\n${mint}\n\nCreated by wallet:\n${p.curve.creator}\n${done[0].wallet === p.curve.creator ? "Saved as your launch wallet." : "⚠️ This isn't the launch wallet in your settings."}\n\n${p.ok === true ? "Pump.fun's rules allow it as the pair for the Rune token." : `⚠️ Pairing: ${Object.values(p.checks).filter((x) => x.ok !== true).map((x) => x.text).join(" ")}`}\n\nWrong coin? Send /remove`); await new Promise((r) => setTimeout(r, 3000)); }
+  await event("config", "Contract address added by Telegram", mint, `https://pump.fun/coin/${mint}`);
 }
 async function sendLogin() {
   const chat = await secret("chat"); if (!bot || !chat) return false;

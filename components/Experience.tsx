@@ -211,6 +211,7 @@ export default function Experience({ initial }: { initial: Status }) {
             </h1>
             <div ref={slot} className="slot"><img src="/art/stone.webp" width={684} height={974} alt="The XMAS Rune stone, carved with an X and wearing a Santa hat" draggable={false} fetchPriority="high" /></div>
             <div className="hud">
+              {original && <div className="hero-trade"><Contract mint={original.mint} label="Original $XMAS" /><Out href={original.url}>Buy $XMAS</Out></div>}
               <div className={`clock phase-${phase}`}>
                 {phase !== "after" && !(status.stale && status.height === null) && <Countdown left={left} />}
                 {unlocked && (
@@ -232,7 +233,6 @@ export default function Experience({ initial }: { initial: Status }) {
                   <div><dt>Blocks remaining</dt><dd>{remaining === null ? <span className="wait">{status.stale ? "Unavailable" : "Reading"}</span> : fmt(remaining)}</dd></div>
                   <div className="cell-status"><dt>Reservation status</dt><dd aria-live="polite">{statusText}</dd></div>
                 </dl>
-                {original && <div className="hero-trade"><Contract mint={original.mint} label="Original $XMAS contract address" /><Out href={original.url}>Buy $XMAS</Out>{rune && <a className="btn btn-quiet" href="#tokens">See the Rune token</a>}</div>}
                 {status.stale && <p className="stale" role="status">{status.height === null ? "Bitcoin data can't be reached right now. Trying again every 20 seconds." : `Live data paused. Showing the last verified block${status.verifiedAt ? `, checked ${ago(status.verifiedAt)}` : ""}.`}</p>}
               </div>
             </div>

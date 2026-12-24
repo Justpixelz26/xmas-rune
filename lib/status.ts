@@ -35,9 +35,8 @@ async function verifyMint(): Promise<boolean> {
   return j.result?.value?.data?.parsed?.type === "mint";
 }
 /** Looks for any Rune etched as XMAS. A hit is shown as a fact, never as proof it is ours. */
-async function findRune(): Promise<string | null> {
-  if (last.etchedRuneId) return last.etchedRuneId;
-  const r = await fetch(`https://ordinals.com/rune/${config.runeName}`, { cache: "no-store", signal: AbortSignal.timeout(6000) });
+export async function lookUpRune(name: string): Promise<string | null> {
+  const r = await fetch(`https://ordinals.com/rune/${name}`, { cache: "no-store", signal: AbortSignal.timeout(6000) });
   if (r.status === 404) return null;
   if (!r.ok) throw new Error(`ordinals.com answered ${r.status}`);
   const html = await r.text();
@@ -60,7 +59,7 @@ export async function getStatus(): Promise<Status> {
   const h = height ?? last.height;
   const [mintVerified, etchedRuneId] = await Promise.all([
     verifyMint().catch(() => last.mintVerified),
-    h !== null && h >= config.bitcoin.targetBlock ? findRune().catch(() => last.etchedRuneId) : null,
+    h !== null && h >= config.bitcoin.targetBlock ? (last.etchedRuneId ?? lookUpRune(config.runeName).catch(() => null)) : null,
   ]);
   last = ok
     ? { height, blockTime, verifiedAt: Date.now(), stale: false, mintVerified, etchedRuneId }

@@ -34,25 +34,6 @@ async function verifyMint(): Promise<boolean> {
   const j = (await r.json()) as { result?: { value?: { data?: { parsed?: { type?: string } } } | null } };
   return j.result?.value?.data?.parsed?.type === "mint";
 }
-/** Etchy's public, keyless API. Answers are shared across servers for a minute to respect its limits. */
-async function etchy<T>(path: string): Promise<T | null> {
-  const r = await fetch(`https://etchyfun.com${path}`, { next: { revalidate: 60 }, signal: AbortSignal.timeout(6000) });
-  if (r.status === 404) return null;
-  if (!r.ok) throw new Error(`Etchy answered ${r.status}`);
-  return (await r.json()) as T;
-}
-export async function isNameTaken(name: string): Promise<boolean> {
-  const j = await etchy<{ available?: boolean; reason?: string }>(`/api/launch/rune-name?name=${name}`);
-  return j?.reason === "RUNE_NAME_TAKEN" || j?.reason === "RUNE_NAME_IN_USE";
-}
-/** Our own Rune, found by our own contract address. Etchy enables the bridge only after six confirmations. */
-export async function findRuneId(mint: string, name: string): Promise<string | null> {
-  if (!mint) return null;
-  const c = (await etchy<{ coin?: { runeId?: string; runeName?: string; bridgeEnabled?: boolean } }>(`/api/coins/${mint}`))?.coin;
-  const same = c?.runeName?.replace(/[^A-Z]/g, "") === name;
-  return same && c?.bridgeEnabled && c.runeId ? c.runeId : null;
-}
-
 export async function getStatus(): Promise<Status> {
   let height: number | null = null, blockTime: number | null = null;
   for (const url of [HEIGHT_URL, HEIGHT_BACKUP]) {
@@ -66,13 +47,9 @@ export async function getStatus(): Promise<Status> {
     } catch (e) { console.warn("[status]", (e as Error).message); }
   }
   const ok = height !== null;
-  const h = height ?? last.height;
-  const unlocked = h !== null && h >= config.bitcoin.targetBlock;
-  const [mintVerified, runeId, nameTaken] = await Promise.all([
-    verifyMint().catch(() => last.mintVerified),
-    last.runeId ?? findRuneId(config.launch.contractAddress, config.runeName).catch(() => null),
-    last.nameTaken || (unlocked ? isNameTaken(config.runeName).catch(() => false) : false),
-  ]);
+  const mintVerified = await verifyMint().catch(() => last.mintVerified);
+  // No verified public source for Rune names yet, so the Rune stage moves only through config/project.ts.
+  const runeId = null, nameTaken = false;
   last = ok
     ? { height, blockTime, verifiedAt: Date.now(), stale: false, mintVerified, runeId, nameTaken }
     : { ...last, stale: true, mintVerified, runeId, nameTaken };

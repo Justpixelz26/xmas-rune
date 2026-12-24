@@ -11,9 +11,9 @@ Edit `config/project.ts` and redeploy. Nothing else needs to change.
 | X account is ready | `social.xUrl` |
 | Our reservation is verified | `reservation.confirmed: true` |
 | Token is live on Pump.fun | `launch.contractAddress`, `launch.pumpFunUrl`, `launch.etchyUrl` |
-| Rune is final on Bitcoin | Nothing. The ID is read from Etchy by the contract address |
+| Rune is final on Bitcoin | `rune.id` (BLOCK:TX) and `rune.confirmed: true` |
 
-The server checks that the contract address is a real Solana mint, and that Etchy reports a confirmed Rune named XMAS for it, before the page moves to those stages. If a check can't run, set that section's `confirmed` to `true` (and fill in `rune.id` for the Rune).
+The server checks that the contract address is a real Solana mint. If that check can't run, set `launch.confirmed` to `true`.
 
 ## Preview a state
 

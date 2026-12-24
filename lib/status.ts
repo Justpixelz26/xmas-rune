@@ -34,13 +34,23 @@ async function verifyMint(): Promise<boolean> {
   const j = (await r.json()) as { result?: { value?: { data?: { parsed?: { type?: string } } } | null } };
   return j.result?.value?.data?.parsed?.type === "mint";
 }
-/** Looks for any Rune etched as XMAS. A hit is shown as a fact, never as proof it is ours. */
-export async function lookUpRune(name: string): Promise<string | null> {
-  const r = await fetch(`https://ordinals.com/rune/${name}`, { cache: "no-store", signal: AbortSignal.timeout(6000) });
+/** Etchy's public, keyless API. Answers are shared across servers for a minute to respect its limits. */
+async function etchy<T>(path: string): Promise<T | null> {
+  const r = await fetch(`https://etchyfun.com${path}`, { next: { revalidate: 60 }, signal: AbortSignal.timeout(6000) });
   if (r.status === 404) return null;
-  if (!r.ok) throw new Error(`ordinals.com answered ${r.status}`);
-  const html = await r.text();
-  return html.match(/<dt>id<\/dt>\s*<dd[^>]*>\s*(\d+:\d+)/i)?.[1] ?? null;
+  if (!r.ok) throw new Error(`Etchy answered ${r.status}`);
+  return (await r.json()) as T;
+}
+export async function isNameTaken(name: string): Promise<boolean> {
+  const j = await etchy<{ available?: boolean; reason?: string }>(`/api/launch/rune-name?name=${name}`);
+  return j?.reason === "RUNE_NAME_TAKEN" || j?.reason === "RUNE_NAME_IN_USE";
+}
+/** Our own Rune, found by our own contract address. Etchy enables the bridge only after six confirmations. */
+export async function findRuneId(mint: string, name: string): Promise<string | null> {
+  if (!mint) return null;
+  const c = (await etchy<{ coin?: { runeId?: string; runeName?: string; bridgeEnabled?: boolean } }>(`/api/coins/${mint}`))?.coin;
+  const same = c?.runeName?.replace(/[^A-Z]/g, "") === name;
+  return same && c?.bridgeEnabled && c.runeId ? c.runeId : null;
 }
 
 export async function getStatus(): Promise<Status> {
@@ -57,12 +67,14 @@ export async function getStatus(): Promise<Status> {
   }
   const ok = height !== null;
   const h = height ?? last.height;
-  const [mintVerified, etchedRuneId] = await Promise.all([
+  const unlocked = h !== null && h >= config.bitcoin.targetBlock;
+  const [mintVerified, runeId, nameTaken] = await Promise.all([
     verifyMint().catch(() => last.mintVerified),
-    h !== null && h >= config.bitcoin.targetBlock ? (last.etchedRuneId ?? lookUpRune(config.runeName).catch(() => null)) : null,
+    last.runeId ?? findRuneId(config.launch.contractAddress, config.runeName).catch(() => null),
+    last.nameTaken || (unlocked ? isNameTaken(config.runeName).catch(() => false) : false),
   ]);
   last = ok
-    ? { height, blockTime, verifiedAt: Date.now(), stale: false, mintVerified, etchedRuneId }
-    : { ...last, stale: true, mintVerified, etchedRuneId };
+    ? { height, blockTime, verifiedAt: Date.now(), stale: false, mintVerified, runeId, nameTaken }
+    : { ...last, stale: true, mintVerified, runeId, nameTaken };
   return last;
 }

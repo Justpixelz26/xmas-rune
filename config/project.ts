@@ -31,9 +31,9 @@ export const project = {
   },
 
   rune: {
-    /** Bitcoin Rune ID in BLOCK:TX form. */
+    /** Bitcoin Rune ID in BLOCK:TX form. Optional: once the contract address is set, the server reads it from Etchy. */
     id: "",
-    /** Set to true to vouch for the Rune by hand if the ordinals.com check can't run. */
+    /** Set to true to vouch for the ID above by hand if the Etchy check can't run. */
     confirmed: false,
   },
 

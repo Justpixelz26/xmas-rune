@@ -17,6 +17,6 @@ export const config = {
   },
   social: {
     /** Full URL, for example https://x.com/yourhandle */
-    xUrl: "" as string,
+    xUrl: "https://x.com/xmasetchy" as string,
   },
 };

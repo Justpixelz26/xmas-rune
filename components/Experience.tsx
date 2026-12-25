@@ -196,7 +196,7 @@ export default function Experience({ initial }: { initial: Status }) {
         <nav aria-label="Main">
           <a className="navlink" href="#path">Launchpad</a>
           {original && <a className="btn btn-small" href={original.url} target="_blank" rel="noopener noreferrer">Buy $XMAS</a>}
-          {config.social.xUrl && <a className="navlink" href={config.social.xUrl} target="_blank" rel="noopener noreferrer" aria-label="XMAS on X"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M18.900 1.200h3.680l-8.040 9.190L24 22.850h-7.410l-5.800-7.580-6.640 7.580H.470l8.600-9.830L0 1.150h7.590l5.240 6.930zM17.610 20.640h2.040L6.490 3.240H4.300z" /></svg></a>}
+          {config.social.xUrl && <a className="xlink" href={config.social.xUrl} target="_blank" rel="noopener noreferrer" aria-label="Follow @xmasetchy on X"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M18.900 1.200h3.680l-8.040 9.190L24 22.850h-7.410l-5.800-7.580-6.640 7.580H.470l8.600-9.830L0 1.150h7.590l5.240 6.930zM17.610 20.640h2.040L6.490 3.240H4.300z" /></svg><span>@xmasetchy</span></a>}
         </nav>
       </header>
       {preview && <p className="preview" role="status">Preview of a future state. This is not live data.</p>}
@@ -264,6 +264,7 @@ export default function Experience({ initial }: { initial: Status }) {
       </main>
       <footer>
         <p>The original $XMAS launches on Solana, and the XMAS Rune token is planned for Etchy. This site only shows public data. It never asks for a wallet, a signature or a payment.</p>
+        {config.social.xUrl && <p><a href={config.social.xUrl} target="_blank" rel="noopener noreferrer">Follow @xmasetchy on X</a></p>}
         <p>Block data from <a href="https://mempool.space" target="_blank" rel="noopener noreferrer">mempool.space</a></p>
       </footer>
     </div>
